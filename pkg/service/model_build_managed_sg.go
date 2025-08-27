@@ -14,6 +14,7 @@ import (
 	"sigs.k8s.io/aws-load-balancer-controller/pkg/annotations"
 	ec2model "sigs.k8s.io/aws-load-balancer-controller/pkg/model/ec2"
 	elbv2model "sigs.k8s.io/aws-load-balancer-controller/pkg/model/elbv2"
+	networking "sigs.k8s.io/aws-load-balancer-controller/pkg/networking"
 )
 
 const (
@@ -74,10 +75,21 @@ func (t *defaultModelBuildTask) buildManagedSecurityGroupName(_ context.Context)
 func (t *defaultModelBuildTask) buildManagedSecurityGroupIngressPermissions(ctx context.Context, ipAddressType elbv2model.IPAddressType) ([]ec2model.IPPermission, error) {
 	var permissions []ec2model.IPPermission
 	var prefixListIDs []string
+	var prefixListNames []string
 	var icmpForPathMtuConfiguredFlag string
 
 	icmpForPathMtuConfigured := t.annotationParser.ParseStringAnnotation(annotations.SvcLBSuffixEnableIcmpForPathMtuDiscovery, &icmpForPathMtuConfiguredFlag, t.service.Annotations)
 	prefixListsConfigured := t.annotationParser.ParseStringSliceAnnotation(annotations.SvcLBSuffixSecurityGroupPrefixLists, &prefixListIDs, t.service.Annotations)
+	prefixListNamesConfigured := t.annotationParser.ParseStringSliceAnnotation(annotations.SvcLBSuffixSecurityGroupPrefixListNames, &prefixListNames, t.service.Annotations)
+	prefixListResolver := networking.NewDefaultPrefixListResolver(t.ec2Client)
+
+	if prefixListNamesConfigured {
+		prefixListIDFromNames, err := prefixListResolver.ResolveViaName(ctx, prefixListNames)
+		if err != nil {
+			return nil, err
+		}
+		prefixListIDs = algorithm.RemoveSliceDuplicates(append(prefixListIDs, prefixListIDFromNames...))
+	}
 
 	cidrs, err := t.buildCIDRsFromSourceRanges(ctx, ipAddressType, prefixListsConfigured)
 	if err != nil {
@@ -134,7 +146,8 @@ func (t *defaultModelBuildTask) buildManagedSecurityGroupIngressPermissions(ctx 
 				}
 			}
 		}
-		if prefixListsConfigured {
+		if prefixListsConfigured || prefixListNamesConfigured {
+
 			for _, prefixID := range prefixListIDs {
 				permissions = append(permissions, ec2model.IPPermission{
 					IPProtocol: strings.ToLower(string(port.Protocol)),

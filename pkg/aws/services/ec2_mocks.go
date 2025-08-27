@@ -171,6 +171,21 @@ func (mr *MockEC2MockRecorder) DescribeNetworkInterfacesAsList(arg0, arg1 interf
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DescribeNetworkInterfacesAsList", reflect.TypeOf((*MockEC2)(nil).DescribeNetworkInterfacesAsList), arg0, arg1)
 }
 
+// DescribePrefixListAsList mocks base method.
+func (m *MockEC2) DescribePrefixListAsList(arg0 context.Context, arg1 *ec2.DescribePrefixListsInput) ([]types.PrefixList, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DescribePrefixListAsList", arg0, arg1)
+	ret0, _ := ret[0].([]types.PrefixList)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DescribePrefixListAsList indicates an expected call of DescribePrefixListAsList.
+func (mr *MockEC2MockRecorder) DescribePrefixListAsList(arg0, arg1 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DescribePrefixListAsList", reflect.TypeOf((*MockEC2)(nil).DescribePrefixListAsList), arg0, arg1)
+}
+
 // DescribeSecurityGroupsAsList mocks base method.
 func (m *MockEC2) DescribeSecurityGroupsAsList(arg0 context.Context, arg1 *ec2.DescribeSecurityGroupsInput) ([]types.SecurityGroup, error) {
 	m.ctrl.T.Helper()
